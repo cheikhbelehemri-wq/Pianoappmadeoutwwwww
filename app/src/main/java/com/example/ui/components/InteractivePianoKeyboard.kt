@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.model.MusicTheory
+import com.example.ui.i18n.LocalStrings
 import com.example.ui.theme.LocalPianoColors
 import com.example.ui.theme.MonoFontFamily
 import kotlinx.coroutines.launch
@@ -78,6 +79,7 @@ fun InteractivePianoKeyboard(
     minWhiteKeyWidth: Dp = 48.dp,
     showScrollControls: Boolean = true
 ) {
+    val strings = LocalStrings.current
     val pianoColors = LocalPianoColors.current
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
@@ -321,7 +323,7 @@ fun InteractivePianoKeyboard(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ChevronLeft,
-                                contentDescription = "تمرير لوحة المفاتيح يساراً"
+                                contentDescription = strings.scrollKeyboardLeft
                             )
                         }
                     }
@@ -348,7 +350,7 @@ fun InteractivePianoKeyboard(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ChevronRight,
-                                contentDescription = "تمرير لوحة المفاتيح يميناً"
+                                contentDescription = strings.scrollKeyboardRight
                             )
                         }
                     }

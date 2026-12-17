@@ -154,7 +154,7 @@ object SongJsonCodec {
     fun importSongsFromJson(rawJson: String): Result<List<Song>> {
         return runCatching {
             val trimmed = rawJson.trim()
-            require(trimmed.isNotEmpty()) { "النص فارغ" }
+            require(trimmed.isNotEmpty()) { "JSON input is empty" }
 
             val jsonArray = when {
                 trimmed.startsWith("[") -> JSONArray(trimmed)
@@ -166,15 +166,15 @@ object SongJsonCodec {
                         JSONArray().apply { put(obj) }
                     }
                 }
-                else -> error("صيغة JSON غير صالحة")
+                else -> error("Invalid JSON format")
             }
 
             val parsed = mutableListOf<Song>()
             for (i in 0 until jsonArray.length()) {
                 val obj = jsonArray.getJSONObject(i)
                 val title = obj.optString("title").trim()
-                require(title.isNotEmpty()) { "عنوان الأغنية مفقود في العنصر ${i + 1}" }
-                val composer = obj.optString("composer", "غير معروف").ifBlank { "غير معروف" }
+                require(title.isNotEmpty()) { "Missing song title at item ${i + 1}" }
+                val composer = obj.optString("composer", "Unknown").ifBlank { "Unknown" }
                 val difficulty = DifficultyLevel.fromString(obj.optString("difficulty"))
                 val bpm = obj.optInt("bpm", 92).coerceIn(40, 220)
                 val notesRaw = obj.optString("notes").ifBlank {
@@ -189,7 +189,7 @@ object SongJsonCodec {
                     }
                 }
                 val result = NoteParser.parseSequence(notesRaw)
-                require(result.steps.isNotEmpty()) { "لا توجد نوتات صالحة في الأغنية: $title" }
+                require(result.steps.isNotEmpty()) { "No valid notes found in piece: $title" }
                 parsed += Song(
                     title = title,
                     composer = composer,
@@ -199,7 +199,7 @@ object SongJsonCodec {
                     isPreset = false
                 )
             }
-            require(parsed.isNotEmpty()) { "لم يتم العثور على أغاني في الملف" }
+            require(parsed.isNotEmpty()) { "No pieces found in JSON" }
             parsed
         }
     }

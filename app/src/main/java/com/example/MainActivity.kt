@@ -13,18 +13,24 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.domain.model.Song
 import com.example.domain.music.SongJsonCodec
+import com.example.ui.components.FirstLaunchLanguageScreen
 import com.example.ui.components.JsonImportExportDialog
 import com.example.ui.components.SongEditorSheet
 import com.example.ui.i18n.LocalStrings
@@ -120,40 +126,61 @@ fun PianoCoachApp(viewModel: PianoTrainerViewModel = viewModel()) {
             LocalStrings provides localizedStrings,
             LocalLayoutDirection provides settings.language.layoutDirection
         ) {
-            AnimatedContent(
-                targetState = currentScreen,
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
-                label = "screenTransition"
-            ) { screen ->
-                when (screen) {
-                    is AppScreen.Library -> {
-                        LibraryScreen(
-                            state = libraryState,
-                            isDarkTheme = settings.isDarkTheme,
-                            currentLanguage = settings.language,
-                            onSelectLanguage = viewModel::setLanguage,
-                            onToggleTheme = viewModel::toggleDarkTheme,
-                            onSearchChange = viewModel::updateSearchQuery,
-                            onSelectDifficulty = viewModel::selectDifficultyFilter,
-                            onOpenSong = viewModel::openSongSetup,
-                            onToggleFavorite = viewModel::toggleFavorite,
-                            onAddSongClick = {
-                                editingSong = null
-                                showEditorSheet = true
-                            },
-                            onEditSongClick = { song ->
-                                editingSong = song
-                                showEditorSheet = true
-                            },
-                            onDeleteSongClick = viewModel::deleteSong,
-                            onOpenJsonDialog = {
-                                pendingExportJson = viewModel.exportAllSongsJson()
-                                showJsonDialog = true
-                            },
-                            onImportMidiClick = launchMidiPicker,
-                            onClearStatus = viewModel::clearLibraryStatus
-                        )
-                    }
+            when {
+                !settings.hasLoadedFromStore -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background)
+                    )
+                }
+
+                !settings.hasCompletedLanguageSetup -> {
+                    FirstLaunchLanguageScreen(
+                        selectedLanguage = settings.language,
+                        onSelectLanguage = viewModel::setLanguage,
+                        onContinue = viewModel::completeLanguageSetup
+                    )
+                }
+
+                else -> {
+                    AnimatedContent(
+                        targetState = currentScreen,
+                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        label = "screenTransition"
+                    ) { screen ->
+                        when (screen) {
+                            is AppScreen.Library -> {
+                                LibraryScreen(
+                                    state = libraryState,
+                                    isDarkTheme = settings.isDarkTheme,
+                                    currentLanguage = settings.language,
+                                    onSelectLanguage = viewModel::setLanguage,
+                                    onToggleTheme = viewModel::toggleDarkTheme,
+                                    onSearchChange = viewModel::updateSearchQuery,
+                                    onSelectDifficulty = viewModel::selectDifficultyFilter,
+                                    onOpenSong = viewModel::openSongSetup,
+                                    onToggleFavorite = viewModel::toggleFavorite,
+                                    onAddSongClick = {
+                                        editingSong = null
+                                        showEditorSheet = true
+                                    },
+                                    onEditSongClick = { song ->
+                                        editingSong = song
+                                        showEditorSheet = true
+                                    },
+                                    onDeleteSongClick = viewModel::deleteSong,
+                                    onOpenJsonDialog = {
+                                        pendingExportJson = viewModel.exportAllSongsJson()
+                                        showJsonDialog = true
+                                    },
+                                    onImportMidiClick = launchMidiPicker,
+                                    onClearStatus = viewModel::clearLibraryStatus,
+                                    showLibraryTour = !settings.hasSeenLibraryTour && !showEditorSheet && !showJsonDialog,
+                                    onDismissLibraryTour = viewModel::markLibraryTourSeen,
+                                    onReplayLibraryTour = viewModel::replayLibraryTour
+                                )
+                            }
 
                     is AppScreen.SongSetup -> {
                         val song = libraryState.songs.firstOrNull { it.id == screen.songId }
@@ -192,7 +219,10 @@ fun PianoCoachApp(viewModel: PianoTrainerViewModel = viewModel()) {
                             onKeyWidthScaleChange = viewModel::setKeyWidthScale,
                             onTempoMultiplierChange = viewModel::setTempoMultiplier,
                             onToggleLandscapeOrientation = viewModel::toggleLandscapeFullScreen,
-                            onCalibrateRoom = viewModel::runRoomCalibration
+                            onCalibrateRoom = viewModel::runRoomCalibration,
+                            showPracticeTour = !settings.hasSeenPracticeTour,
+                            onDismissPracticeTour = viewModel::markPracticeTourSeen,
+                            onReplayPracticeTour = viewModel::replayPracticeTour
                         )
                     }
                 }
@@ -226,6 +256,8 @@ fun PianoCoachApp(viewModel: PianoTrainerViewModel = viewModel()) {
                     },
                     onImportRawJson = viewModel::importSongsFromJson
                 )
+            }
+                }
             }
         }
     }

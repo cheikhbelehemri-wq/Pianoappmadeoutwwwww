@@ -151,6 +151,9 @@ fun SongSetupScreen(
 
                 Spacer(Modifier.height(8.dp))
 
+                val displayTitle = strings.localizedSongTitle(song)
+                val displayComposer = strings.localizedSongComposer(song)
+
                 // Circular Composer / Piece Medallion (clean hairline ring)
                 Box(
                     modifier = Modifier
@@ -161,7 +164,7 @@ fun SongSetupScreen(
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.img_studio_hero_1797513310112),
-                        contentDescription = song.title,
+                        contentDescription = displayTitle,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -170,13 +173,13 @@ fun SongSetupScreen(
                 Spacer(Modifier.height(12.dp))
 
                 Text(
-                    text = song.title,
+                    text = displayTitle,
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = song.composer,
+                    text = displayComposer,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center

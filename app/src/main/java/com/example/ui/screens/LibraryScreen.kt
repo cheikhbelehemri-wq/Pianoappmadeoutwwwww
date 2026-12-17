@@ -23,12 +23,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Code
@@ -44,6 +45,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,12 +58,14 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -73,6 +77,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.model.DifficultyLevel
 import com.example.domain.model.Song
+import com.example.ui.components.SpotlightTourOverlay
+import com.example.ui.components.TourStepSpec
+import com.example.ui.components.tourTarget
 import com.example.ui.i18n.AppLanguage
 import com.example.ui.i18n.LocalStrings
 import com.example.ui.theme.LocalPianoColors
@@ -95,10 +102,14 @@ fun LibraryScreen(
     onDeleteSongClick: (Song) -> Unit,
     onOpenJsonDialog: () -> Unit,
     onImportMidiClick: () -> Unit,
-    onClearStatus: () -> Unit
+    onClearStatus: () -> Unit,
+    showLibraryTour: Boolean = false,
+    onDismissLibraryTour: () -> Unit = {},
+    onReplayLibraryTour: () -> Unit = {}
 ) {
     val strings = LocalStrings.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val tourBounds = remember { mutableStateMapOf<String, Rect>() }
 
     LaunchedEffect(state.statusBanner) {
         val msg = state.statusBanner
@@ -108,99 +119,122 @@ fun LibraryScreen(
         }
     }
 
-    Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing,
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { innerPadding ->
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            val columns = when {
-                maxWidth >= 900.dp -> 3
-                maxWidth >= 600.dp -> 2
-                else -> 1
-            }
-
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(columns),
-                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 36.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize()
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            contentWindowInsets = WindowInsets.safeDrawing,
+            containerColor = MaterialTheme.colorScheme.background,
+            snackbarHost = { SnackbarHost(snackbarHostState) }
+        ) { innerPadding ->
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
             ) {
-                // Clean Editorial Header (no AI banner)
-                item(span = { GridItemSpan(columns) }) {
-                    StudioTopHeader(
-                        isDarkTheme = isDarkTheme,
-                        currentLanguage = currentLanguage,
-                        onSelectLanguage = onSelectLanguage,
-                        onToggleTheme = onToggleTheme,
-                        onOpenJsonDialog = onOpenJsonDialog,
-                        onImportMidiClick = onImportMidiClick,
-                        onAddSongClick = onAddSongClick
-                    )
+                val columns = when {
+                    maxWidth >= 900.dp -> 3
+                    maxWidth >= 600.dp -> 2
+                    else -> 1
                 }
 
-                // Clean Borderless Search + Difficulty Tab Strip
-                item(span = { GridItemSpan(columns) }) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
-                    ) {
-                        CleanSearchBar(
-                            query = state.searchQuery,
-                            placeholder = strings.searchHint,
-                            onQueryChange = onSearchChange
-                        )
-
-                        DifficultyTabRow(
-                            selectedDifficulty = state.selectedDifficulty,
-                            onSelectDifficulty = onSelectDifficulty
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(columns),
+                    contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 36.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    // Clean Editorial Header
+                    item(span = { GridItemSpan(columns) }) {
+                        StudioTopHeader(
+                            isDarkTheme = isDarkTheme,
+                            currentLanguage = currentLanguage,
+                            onSelectLanguage = onSelectLanguage,
+                            onToggleTheme = onToggleTheme,
+                            onOpenJsonDialog = onOpenJsonDialog,
+                            onImportMidiClick = onImportMidiClick,
+                            onAddSongClick = onAddSongClick,
+                            onReplayTour = onReplayLibraryTour,
+                            tourBounds = tourBounds
                         )
                     }
-                }
 
-                if (state.filteredSongs.isEmpty()) {
+                    // Clean Borderless Search + Difficulty Tab Strip
                     item(span = { GridItemSpan(columns) }) {
                         Column(
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 48.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                .padding(top = 4.dp, bottom = 6.dp)
+                                .tourTarget("lib_search", tourBounds)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.MusicNote,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                                modifier = Modifier.size(38.dp)
+                            CleanSearchBar(
+                                query = state.searchQuery,
+                                placeholder = strings.searchHint,
+                                onQueryChange = onSearchChange
                             )
-                            Text(
-                                text = strings.emptyLibraryTitle,
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                text = strings.emptyLibrarySubtitle,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+
+                            DifficultyTabRow(
+                                selectedDifficulty = state.selectedDifficulty,
+                                onSelectDifficulty = onSelectDifficulty
                             )
                         }
                     }
-                } else {
-                    items(state.filteredSongs, key = { it.id }) { song ->
-                        RepertoireRowCard(
-                            song = song,
-                            onOpen = { onOpenSong(song) },
-                            onToggleFavorite = { onToggleFavorite(song) },
-                            onEdit = { onEditSongClick(song) },
-                            onDelete = { onDeleteSongClick(song) }
-                        )
+
+                    if (state.filteredSongs.isEmpty()) {
+                        item(span = { GridItemSpan(columns) }) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 48.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.MusicNote,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                    modifier = Modifier.size(38.dp)
+                                )
+                                Text(
+                                    text = strings.emptyLibraryTitle,
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    text = strings.emptyLibrarySubtitle,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    } else {
+                        itemsIndexed(state.filteredSongs, key = { _, song -> song.id }) { index, song ->
+                            RepertoireRowCard(
+                                song = song,
+                                onOpen = { onOpenSong(song) },
+                                onToggleFavorite = { onToggleFavorite(song) },
+                                onEdit = { onEditSongClick(song) },
+                                onDelete = { onDeleteSongClick(song) },
+                                modifier = if (index == 0) Modifier.tourTarget("lib_song", tourBounds) else Modifier
+                            )
+                        }
                     }
                 }
             }
+        }
+
+        if (showLibraryTour && state.filteredSongs.isNotEmpty()) {
+            val tourSteps = remember(strings) {
+                listOf(
+                    TourStepSpec("lib_import", strings.libTourImportTitle, strings.libTourImportBody),
+                    TourStepSpec("lib_add", strings.libTourAddTitle, strings.libTourAddBody),
+                    TourStepSpec("lib_search", strings.libTourSearchTitle, strings.libTourSearchBody),
+                    TourStepSpec("lib_song", strings.libTourSongTitle, strings.libTourSongBody)
+                )
+            }
+            SpotlightTourOverlay(
+                steps = tourSteps,
+                targetBounds = tourBounds,
+                onFinish = onDismissLibraryTour
+            )
         }
     }
 }
@@ -213,7 +247,9 @@ private fun StudioTopHeader(
     onToggleTheme: () -> Unit,
     onOpenJsonDialog: () -> Unit,
     onImportMidiClick: () -> Unit,
-    onAddSongClick: () -> Unit
+    onAddSongClick: () -> Unit,
+    onReplayTour: () -> Unit,
+    tourBounds: MutableMap<String, Rect>
 ) {
     val strings = LocalStrings.current
     var showLanguageMenu by remember { mutableStateOf(false) }
@@ -290,7 +326,9 @@ private fun StudioTopHeader(
             Box {
                 IconButton(
                     onClick = { showImportMenu = true },
-                    modifier = Modifier.testTag("open_import_menu_button")
+                    modifier = Modifier
+                        .tourTarget("lib_import", tourBounds)
+                        .testTag("open_import_menu_button")
                 ) {
                     Icon(
                         imageVector = Icons.Default.FileOpen,
@@ -321,6 +359,16 @@ private fun StudioTopHeader(
                         },
                         modifier = Modifier.testTag("open_json_dialog_button")
                     )
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text(strings.replayTour) },
+                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = null) },
+                        onClick = {
+                            showImportMenu = false
+                            onReplayTour()
+                        },
+                        modifier = Modifier.testTag("library_replay_tour_item")
+                    )
                 }
             }
 
@@ -342,6 +390,7 @@ private fun StudioTopHeader(
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
                     .size(40.dp)
+                    .tourTarget("lib_add", tourBounds)
                     .testTag("add_song_fab")
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -468,7 +517,8 @@ private fun RepertoireRowCard(
     onOpen: () -> Unit,
     onToggleFavorite: () -> Unit,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val strings = LocalStrings.current
     val pianoColors = LocalPianoColors.current
@@ -491,7 +541,7 @@ private fun RepertoireRowCard(
         color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onOpen)
@@ -553,14 +603,14 @@ private fun RepertoireRowCard(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = song.title,
+                    text = strings.localizedSongTitle(song),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = song.composer,
+                    text = strings.localizedSongComposer(song),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

@@ -24,7 +24,11 @@ data class AudioAndUiSettings(
     val confidenceThreshold: Float = 0.78f,
     val centsTolerance: Float = 38f,
     val keyWidthScale: Float = 1.0f,
-    val language: AppLanguage = AppLanguage.AR
+    val language: AppLanguage = AppLanguage.AR,
+    val hasLoadedFromStore: Boolean = false,
+    val hasCompletedLanguageSetup: Boolean = false,
+    val hasSeenLibraryTour: Boolean = false,
+    val hasSeenPracticeTour: Boolean = false
 )
 
 class SongRepository(private val songDao: SongDao) {
@@ -71,6 +75,9 @@ class SettingsRepository(private val context: Context) {
         val CENTS_TOLERANCE = floatPreferencesKey("cents_tolerance")
         val KEY_WIDTH_SCALE = floatPreferencesKey("key_width_scale")
         val LANGUAGE_CODE = androidx.datastore.preferences.core.stringPreferencesKey("language_code")
+        val HAS_COMPLETED_LANGUAGE_SETUP = booleanPreferencesKey("has_completed_language_setup")
+        val HAS_SEEN_LIBRARY_TOUR = booleanPreferencesKey("has_seen_library_tour")
+        val HAS_SEEN_PRACTICE_TOUR = booleanPreferencesKey("has_seen_practice_tour")
     }
 
     val settings: Flow<AudioAndUiSettings> = context.dataStore.data.map { prefs ->
@@ -81,7 +88,11 @@ class SettingsRepository(private val context: Context) {
             confidenceThreshold = prefs[Keys.CONFIDENCE_THRESHOLD] ?: 0.78f,
             centsTolerance = prefs[Keys.CENTS_TOLERANCE] ?: 38f,
             keyWidthScale = prefs[Keys.KEY_WIDTH_SCALE] ?: 1.0f,
-            language = AppLanguage.fromCode(prefs[Keys.LANGUAGE_CODE])
+            language = AppLanguage.fromCode(prefs[Keys.LANGUAGE_CODE]),
+            hasLoadedFromStore = true,
+            hasCompletedLanguageSetup = prefs[Keys.HAS_COMPLETED_LANGUAGE_SETUP] ?: false,
+            hasSeenLibraryTour = prefs[Keys.HAS_SEEN_LIBRARY_TOUR] ?: false,
+            hasSeenPracticeTour = prefs[Keys.HAS_SEEN_PRACTICE_TOUR] ?: false
         )
     }
 
@@ -99,6 +110,18 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setLanguage(language: AppLanguage) {
         context.dataStore.edit { it[Keys.LANGUAGE_CODE] = language.code }
+    }
+
+    suspend fun completeLanguageSetup() {
+        context.dataStore.edit { it[Keys.HAS_COMPLETED_LANGUAGE_SETUP] = true }
+    }
+
+    suspend fun setLibraryTourSeen(seen: Boolean) {
+        context.dataStore.edit { it[Keys.HAS_SEEN_LIBRARY_TOUR] = seen }
+    }
+
+    suspend fun setPracticeTourSeen(seen: Boolean) {
+        context.dataStore.edit { it[Keys.HAS_SEEN_PRACTICE_TOUR] = seen }
     }
 
     suspend fun updateAudioSettings(

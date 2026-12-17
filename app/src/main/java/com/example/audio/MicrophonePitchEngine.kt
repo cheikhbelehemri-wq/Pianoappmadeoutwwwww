@@ -15,11 +15,17 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.max
 
+enum class MicErrorReason {
+    INIT_FAILED,
+    NOT_FOUND,
+    START_FAILED
+}
+
 sealed class MicStatus {
     data object Idle : MicStatus()
     data object Listening : MicStatus()
     data object PermissionRequired : MicStatus()
-    data class Error(val message: String) : MicStatus()
+    data class Error(val reason: MicErrorReason) : MicStatus()
 }
 
 class MicrophonePitchEngine {
@@ -58,7 +64,7 @@ class MicrophonePitchEngine {
             AudioFormat.ENCODING_PCM_16BIT
         )
         if (minBufBytes <= 0) {
-            _micStatus.value = MicStatus.Error("تعذر تهيئة الميكروفون على هذا الجهاز.")
+            _micStatus.value = MicStatus.Error(MicErrorReason.INIT_FAILED)
             return
         }
 
@@ -74,7 +80,7 @@ class MicrophonePitchEngine {
 
         if (recorder == null || recorder.state != AudioRecord.STATE_INITIALIZED) {
             recorder?.release()
-            _micStatus.value = MicStatus.Error("لم يتم العثور على ميكروفون متاح حالياً.")
+            _micStatus.value = MicStatus.Error(MicErrorReason.NOT_FOUND)
             return
         }
 
@@ -89,7 +95,7 @@ class MicrophonePitchEngine {
         } catch (_: Throwable) {
             recorder.release()
             audioRecord = null
-            _micStatus.value = MicStatus.Error("تعذر بدء التسجيل من الميكروفون.")
+            _micStatus.value = MicStatus.Error(MicErrorReason.START_FAILED)
             return
         }
 

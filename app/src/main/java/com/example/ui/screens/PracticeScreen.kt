@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.automirrored.filled.LabelOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -76,6 +77,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -84,6 +86,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -102,7 +105,10 @@ import com.example.audio.MicStatus
 import com.example.audio.PitchFrame
 import com.example.data.local.AudioAndUiSettings
 import com.example.domain.model.SessionFlowMode
+import com.example.ui.components.SpotlightTourOverlay
+import com.example.ui.components.TourStepSpec
 import com.example.ui.components.WaterfallPianoRoll
+import com.example.ui.components.tourTarget
 import com.example.ui.i18n.LocalStrings
 import com.example.ui.theme.LocalPianoColors
 import com.example.ui.theme.MonoFontFamily
@@ -150,7 +156,10 @@ fun PracticeScreen(
     onKeyWidthScaleChange: (Float) -> Unit,
     onTempoMultiplierChange: (Float) -> Unit,
     onToggleLandscapeOrientation: () -> Unit,
-    onCalibrateRoom: () -> Unit
+    onCalibrateRoom: () -> Unit,
+    showPracticeTour: Boolean = false,
+    onDismissPracticeTour: () -> Unit = {},
+    onReplayPracticeTour: () -> Unit = {}
 ) {
     BackHandler { onBack() }
 
@@ -160,6 +169,7 @@ fun PracticeScreen(
     var showAudioSettings by remember { mutableStateOf(false) }
     var showAlignmentPopover by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
+    val tourBounds = remember { mutableStateMapOf<String, Rect>() }
 
     DisposableEffect(activity, state.isLandscapeFullScreen) {
         activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -221,10 +231,11 @@ fun PracticeScreen(
         null -> null
     }
 
-    Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing,
-        containerColor = MaterialTheme.colorScheme.background
-    ) { innerPadding ->
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            contentWindowInsets = WindowInsets.safeDrawing,
+            containerColor = MaterialTheme.colorScheme.background
+        ) { innerPadding ->
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
@@ -257,7 +268,7 @@ fun PracticeScreen(
             ) {
                 // Sleek Borderless Top Toolbar
                 CompactPracticeBar(
-                    songTitle = song.title,
+                    songTitle = strings.localizedSongTitle(song),
                     currentStepIndex = state.currentStepIndex,
                     totalSteps = state.activeSteps.size,
                     targetLabel = state.currentStep?.formattedLabel(state.handSelection) ?: "—",
@@ -278,7 +289,9 @@ fun PracticeScreen(
                     onRestart = onRestart,
                     onToggleAlignment = { showAlignmentPopover = !showAlignmentPopover },
                     onToggleOrientation = onToggleLandscapeOrientation,
-                    onOpenAudioSettings = { showAudioSettings = true }
+                    onOpenAudioSettings = { showAudioSettings = true },
+                    onReplayTour = onReplayPracticeTour,
+                    tourBounds = tourBounds
                 )
 
                 val animatedProgress by animateFloatAsState(
@@ -357,7 +370,8 @@ fun PracticeScreen(
                 AnimatedVisibility(
                     visible = state.micStatus is MicStatus.PermissionRequired || state.micStatus is MicStatus.Error
                 ) {
-                    val errorMsg = (state.micStatus as? MicStatus.Error)?.message ?: strings.micUnavailableBody
+                    val errorMsg = (state.micStatus as? MicStatus.Error)?.let { strings.micErrorMessage(it.reason) }
+                        ?: strings.micUnavailableBody
                     Surface(
                         color = MaterialTheme.colorScheme.errorContainer,
                         shape = RoundedCornerShape(12.dp),
@@ -416,6 +430,23 @@ fun PracticeScreen(
                 )
             }
         }
+        }
+
+        if (showPracticeTour && !showAudioSettings && !state.isCompleted) {
+            val tourSteps = remember(strings) {
+                listOf(
+                    TourStepSpec("practice_mic", strings.practiceTourMicTitle, strings.practiceTourMicBody),
+                    TourStepSpec("practice_preview", strings.practiceTourPreviewTitle, strings.practiceTourPreviewBody),
+                    TourStepSpec("practice_demo", strings.practiceTourDemoTitle, strings.practiceTourDemoBody),
+                    TourStepSpec("practice_tools", strings.practiceTourToolsTitle, strings.practiceTourToolsBody)
+                )
+            }
+            SpotlightTourOverlay(
+                steps = tourSteps,
+                targetBounds = tourBounds,
+                onFinish = onDismissPracticeTour
+            )
+        }
     }
 
     if (showAudioSettings) {
@@ -432,7 +463,7 @@ fun PracticeScreen(
 
     if (state.isCompleted && state.sessionFlowMode == SessionFlowMode.LEARN) {
         SummaryDialog(
-            songTitle = song.title,
+            songTitle = strings.localizedSongTitle(song),
             elapsedSeconds = state.elapsedSeconds,
             mistakesCount = state.mistakesCount,
             accuracyPercent = state.accuracyPercent,
@@ -465,7 +496,9 @@ private fun CompactPracticeBar(
     onRestart: () -> Unit,
     onToggleAlignment: () -> Unit,
     onToggleOrientation: () -> Unit,
-    onOpenAudioSettings: () -> Unit
+    onOpenAudioSettings: () -> Unit,
+    onReplayTour: () -> Unit,
+    tourBounds: MutableMap<String, Rect>
 ) {
     val strings = LocalStrings.current
     val pianoColors = LocalPianoColors.current
@@ -556,7 +589,9 @@ private fun CompactPracticeBar(
             ) {
                 IconButton(
                     onClick = onToggleMic,
-                    modifier = Modifier.testTag("mic_toggle_button")
+                    modifier = Modifier
+                        .tourTarget("practice_mic", tourBounds)
+                        .testTag("mic_toggle_button")
                 ) {
                     Box(contentAlignment = Alignment.TopEnd) {
                         Icon(
@@ -577,7 +612,9 @@ private fun CompactPracticeBar(
 
                 IconButton(
                     onClick = onTogglePreview,
-                    modifier = Modifier.testTag("preview_mode_button")
+                    modifier = Modifier
+                        .tourTarget("practice_preview", tourBounds)
+                        .testTag("preview_mode_button")
                 ) {
                     Icon(
                         imageVector = if (isPreviewPlaying) Icons.Default.Stop else Icons.AutoMirrored.Filled.VolumeUp,
@@ -588,7 +625,9 @@ private fun CompactPracticeBar(
 
                 IconButton(
                     onClick = onToggleDemo,
-                    modifier = Modifier.testTag("demo_mode_button")
+                    modifier = Modifier
+                        .tourTarget("practice_demo", tourBounds)
+                        .testTag("demo_mode_button")
                 ) {
                     Icon(
                         imageVector = Icons.Default.Piano,
@@ -607,7 +646,9 @@ private fun CompactPracticeBar(
                 Box {
                     IconButton(
                         onClick = { showToolsMenu = true },
-                        modifier = Modifier.testTag("practice_more_menu_button")
+                        modifier = Modifier
+                            .tourTarget("practice_tools", tourBounds)
+                            .testTag("practice_more_menu_button")
                     ) {
                         Icon(
                             imageVector = Icons.Default.MoreVert,
@@ -685,6 +726,16 @@ private fun CompactPracticeBar(
                                 onOpenAudioSettings()
                             },
                             modifier = Modifier.testTag("open_audio_settings_button")
+                        )
+                        HorizontalDivider()
+                        DropdownMenuItem(
+                            text = { Text(strings.replayTour) },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = null) },
+                            onClick = {
+                                showToolsMenu = false
+                                onReplayTour()
+                            },
+                            modifier = Modifier.testTag("practice_replay_tour_item")
                         )
                     }
                 }

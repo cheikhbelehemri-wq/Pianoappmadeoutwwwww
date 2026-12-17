@@ -55,16 +55,22 @@ data class LibraryUiState(
     val songs: List<Song> = emptyList(),
     val searchQuery: String = "",
     val selectedDifficulty: DifficultyLevel? = null,
-    val statusBanner: String? = null
+    val statusBanner: String? = null,
+    val language: AppLanguage = AppLanguage.AR
 ) {
     val filteredSongs: List<Song>
-        get() = songs.filter { song ->
-            val matchesDifficulty = selectedDifficulty == null || song.difficulty == selectedDifficulty
-            val query = searchQuery.trim()
-            val matchesQuery = query.isEmpty() ||
-                song.title.contains(query, ignoreCase = true) ||
-                song.composer.contains(query, ignoreCase = true)
-            matchesDifficulty && matchesQuery
+        get() {
+            val strings = stringsFor(language)
+            return songs.filter { song ->
+                val matchesDifficulty = selectedDifficulty == null || song.difficulty == selectedDifficulty
+                val query = searchQuery.trim()
+                val matchesQuery = query.isEmpty() ||
+                    song.title.contains(query, ignoreCase = true) ||
+                    song.composer.contains(query, ignoreCase = true) ||
+                    strings.localizedSongTitle(song).contains(query, ignoreCase = true) ||
+                    strings.localizedSongComposer(song).contains(query, ignoreCase = true)
+                matchesDifficulty && matchesQuery
+            }
         }
 }
 
@@ -149,13 +155,15 @@ class PianoTrainerViewModel(application: Application) : AndroidViewModel(applica
         songRepository.songs,
         _searchQuery,
         _selectedDifficulty,
-        _libraryStatus
-    ) { songs, query, diff, status ->
+        _libraryStatus,
+        settings
+    ) { songs, query, diff, status, cfg ->
         LibraryUiState(
             songs = songs,
             searchQuery = query,
             selectedDifficulty = diff,
-            statusBanner = status
+            statusBanner = status,
+            language = cfg.language
         )
     }.stateIn(
         scope = viewModelScope,
@@ -294,6 +302,36 @@ class PianoTrainerViewModel(application: Application) : AndroidViewModel(applica
     fun setLanguage(language: AppLanguage) {
         viewModelScope.launch {
             settingsRepository.setLanguage(language)
+        }
+    }
+
+    fun completeLanguageSetup() {
+        viewModelScope.launch {
+            settingsRepository.completeLanguageSetup()
+        }
+    }
+
+    fun markLibraryTourSeen() {
+        viewModelScope.launch {
+            settingsRepository.setLibraryTourSeen(true)
+        }
+    }
+
+    fun replayLibraryTour() {
+        viewModelScope.launch {
+            settingsRepository.setLibraryTourSeen(false)
+        }
+    }
+
+    fun markPracticeTourSeen() {
+        viewModelScope.launch {
+            settingsRepository.setPracticeTourSeen(true)
+        }
+    }
+
+    fun replayPracticeTour() {
+        viewModelScope.launch {
+            settingsRepository.setPracticeTourSeen(false)
         }
     }
 
