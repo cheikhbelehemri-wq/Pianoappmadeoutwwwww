@@ -1,0 +1,83 @@
+<resources>
+    <string name="app_name">مدرّب البيانو</string>
+    <string name="hero_subtitle">مدرّب بيانو تفاعلي عبر الميكروفون</string>
+    <string name="library_title">مكتبة المقطوعات</string>
+    <string name="search_songs_hint">ابحث باسم الأغنية أو المؤلف…</string>
+    <string name="filter_all">الكل</string>
+    <string name="difficulty_beginner">مبتدئ</string>
+    <string name="difficulty_intermediate">متوسط</string>
+    <string name="difficulty_advanced">متقدم</string>
+    <string name="add_song">إضافة أغنية</string>
+    <string name="edit_song">تعديل الأغنية</string>
+    <string name="delete_song">حذف</string>
+    <string name="import_json">استيراد JSON</string>
+    <string name="export_json">تصدير JSON</string>
+    <string name="notes_count_label">%1$d خطوة</string>
+    <string name="duration_seconds_label">~%1$d ث</string>
+    <string name="duration_minutes_label">~%1$d د %2$d ث</string>
+    <string name="start_practice">ابدأ التمرين</string>
+    <string name="empty_library_title">لا توجد مقطوعات مطابقة</string>
+    <string name="empty_library_subtitle">جرّب تعديل البحث أو أضف مقطوعتك الخاصة</string>
+
+    <!-- Song Editor -->
+    <string name="song_title_label">اسم الأغنية</string>
+    <string name="song_composer_label">المؤلف / الفنان</string>
+    <string name="song_difficulty_label">مستوى الصعوبة</string>
+    <string name="song_bpm_label">السرعة (BPM)</string>
+    <string name="notes_sequence_label">تسلسل النوتات (مثال: C4 D4 [C4,E4,G4])</string>
+    <string name="mini_piano_helper_title">أو انقر على البيانو المصغر لإضافة النوتات:</string>
+    <string name="chord_builder_mode">وضع بناء الأكورد</string>
+    <string name="commit_chord">إضافة الأكورد</string>
+    <string name="backspace_note">تراجع</string>
+    <string name="clear_notes">مسح الكل</string>
+    <string name="save_song">حفظ الأغنية</string>
+    <string name="cancel">إلغاء</string>
+    <string name="json_import_export_title">استيراد وتصدير JSON</string>
+    <string name="import_from_file">اختيار ملف JSON</string>
+    <string name="export_to_file">حفظ كملف JSON</string>
+    <string name="paste_json_label">أو الصق نص JSON هنا:</string>
+    <string name="import_paste_action">استيراد النص</string>
+    <string name="copy_json_action">نسخ JSON</string>
+
+    <!-- Practice Screen -->
+    <string name="back_to_library">المكتبة</string>
+    <string name="mode_wait">وضع الانتظار</string>
+    <string name="mode_preview">وضع الاستماع</string>
+    <string name="demo_mode_label">وضع المحاكاة</string>
+    <string name="mic_on">الميكروفون يعمل</string>
+    <string name="mic_off">تشغيل الميكروفون</string>
+    <string name="show_labels">إظهار الأسماء</string>
+    <string name="hide_labels">إخفاء الأسماء</string>
+    <string name="restart_song">إعادة</string>
+    <string name="prev_note">السابق</string>
+    <string name="skip_note">تخطي</string>
+    <string name="audio_settings">إعدادات الصوت</string>
+    <string name="target_note_label">النوتة المطلوبة</string>
+    <string name="next_note_label">التالي</string>
+    <string name="listening_hint">اعزف النغمة على البيانو أو جرّب وضع المحاكاة</string>
+    <string name="heard_mismatch_format">سمعت: %1$s — المطلوب: %2$s</string>
+    <string name="matched_feedback">أحسنت! نغمة دقيقة (%1$s)</string>
+    <string name="preview_playing_hint">جاري تشغيل اللحن المرجعي…</string>
+    <string name="demo_active_hint">اضغط على مفاتيح الشاشة أو كيبورد الجهاز للتجربة</string>
+    <string name="mic_denied_title">الميكروفون غير متاح أو مرفوض</string>
+    <string name="mic_denied_body">يمكنك تفعيل إذن الميكروفون من الإعدادات، أو تشغيل وضع المحاكاة للعزف باللمس فوراً.</string>
+    <string name="enable_demo_now">تشغيل وضع المحاكاة</string>
+    <string name="grant_mic_permission">طلب الإذن</string>
+
+    <!-- Audio Settings -->
+    <string name="vu_meter_label">مستوى الصوت الداخل (VU Meter)</string>
+    <string name="noise_gate_label">عتبة الضوضاء (Noise Gate)</string>
+    <string name="confidence_label">دقة التحقق من التردد</string>
+    <string name="cents_tolerance_label">تسامح الانحراف (Cents)</string>
+    <string name="calibrate_room">معايرة الغرفة تلقائياً</string>
+    <string name="calibrating_room">جاري قياس ضوضاء الغرفة…</string>
+    <string name="calibration_done">تمت المعايرة بنجاح</string>
+
+    <!-- Summary -->
+    <string name="summary_title">أحسنت! أكملت المقطوعة</string>
+    <string name="summary_time">الوقت المستغرق</string>
+    <string name="summary_mistakes">عدد الأخطاء</string>
+    <string name="summary_accuracy">نسبة الدقة</string>
+    <string name="replay_song">إعادة العزف</string>
+    <string name="toggle_theme">تبديل المظهر</string>
+</resources>

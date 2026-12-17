@@ -1,0 +1,6 @@
+{
+  "name": "مدرّب البيانو",
+  "description": "تطبيق تفاعلي لتعليم العزف على البيانو الحقيقي باستخدام الميكروفون في الوقت الفعلي.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
